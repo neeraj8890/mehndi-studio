@@ -13,7 +13,7 @@
   </script>
   <style>
     * { box-sizing: border-box; }
-    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #fff8f0; color: #333; }
+    body { font-family: system-ui, sans-serif; margin: 0; background: #fff8f0; color: #333; }
     header { background: #8b2635; color: #fff; padding: 16px; text-align: center; font-size: 20px; font-weight: bold; user-select: none; cursor: pointer; }
     .gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 15px; max-width: 700px; margin: auto; }
     .card { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
@@ -25,211 +25,142 @@
     .btn { background: #8b2635; color: #fff; border: none; padding: 9px 12px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 12px; }
     #secretRoom { display: none; padding: 10px; max-width: 600px; margin: auto; }
     .top-bar { display: flex; justify-content: space-between; align-items: center; background: #222; color: #fff; padding: 10px; border-radius: 10px; margin-bottom: 10px; flex-wrap: wrap; gap: 6px; }
-    .id-badge { font-size: 11px; background: #333; padding: 4px 8px; border-radius: 6px; color: #ffd54f; cursor: pointer; }
     #messages { height: 55vh; overflow-y: auto; background: #fff; padding: 12px; border-radius: 10px; border: 1px solid #ddd; display: flex; flex-direction: column; gap: 8px; }
     .msg { background: #f1f0f0; padding: 9px 12px; border-radius: 10px; max-width: 82%; word-wrap: break-word; font-size: 14px; }
     .msg.me { background: #dcf8c6; align-self: flex-end; }
+    .msg img.chat-photo { max-width: 100%; border-radius: 8px; display: block; max-height: 240px; }
     .edit-btn { background: none; border: none; cursor: pointer; font-size: 12px; margin-left: 6px; padding: 0; }
-    .input-area { display: flex; gap: 6px; margin-top: 10px; }
-    .input-area input { flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #ccc; font-size: 15px; }
-    #videoBox { display: none; margin-bottom: 10px; gap: 8px; justify-content: center; }
-    video { width: 49%; border-radius: 10px; background: #000; max-height: 200px; object-fit: cover; }
+    .input-area { display: flex; gap: 6px; margin-top: 10px; align-items: center; }
+    .input-area input[type="text"] { flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #ccc; font-size: 15px; }
+    .photo-btn { background: #455a64; color: #fff; padding: 11px 13px; border-radius: 8px; cursor: pointer; font-size: 16px; }
+    #videoBox { display: none; flex-direction: column; align-items: center; margin-bottom: 10px; background: #111; padding: 10px; border-radius: 10px; }
+    .videos { display: flex; gap: 8px; width: 100%; justify-content: center; }
+    video { width: 49%; border-radius: 8px; background: #000; max-height: 180px; object-fit: cover; }
+    .end-btn { background: #d32f2f; color: #fff; border: none; padding: 10px 22px; border-radius: 20px; font-weight: bold; margin-top: 10px; cursor: pointer; font-size: 14px; }
   </style>
 </head>
 <body>
-
   <header id="appTitle">✨ Mehndi Art Studio ✨</header>
-
   <div id="publicGallery" class="gallery">
-    <div class="card"><img data-img="photo-1596462502278-27bfdc403348?w=500" alt="Bridal Mehndi" /><p>Bridal Full Hand</p></div>
-    <div class="card"><img data-img="photo-1610173827043-9db50e0d8ef9?w=500" alt="Arabic Mehndi" /><p>Arabic Floral Design</p></div>
-    <div class="card"><img data-img="photo-1583089892943-e02e5b017b6a?w=500" alt="Festive Mehndi" /><p>Festive Back Hand</p></div>
-    <div class="card"><img data-img="photo-1604654894610-df63bc536371?w=500" alt="Mandala Mehndi" /><p>Minimalist Mandala</p></div>
+    <div class="card"><img data-img="photo-1596462502278-27bfdc403348?w=500" /><p>Bridal Full Hand</p></div>
+    <div class="card"><img data-img="photo-1610173827043-9db50e0d8ef9?w=500" /><p>Arabic Floral Design</p></div>
+    <div class="card"><img data-img="photo-1583089892943-e02e5b017b6a?w=500" /><p>Festive Back Hand</p></div>
+    <div class="card"><img data-img="photo-1604654894610-df63bc536371?w=500" /><p>Minimalist Mandala</p></div>
   </div>
-
   <div id="pinModal">
     <div class="pin-box">
       <h3 style="margin-top:0;color:#8b2635;">Enter Studio Code</h3>
-      <input type="password" id="pinInput" inputmode="numeric" maxlength="4" placeholder="••••" />
-      <br />
+      <input type="password" id="pinInput" inputmode="numeric" maxlength="4" placeholder="••••" /><br />
       <button class="btn" onclick="verifyPin()">Unlock</button>
       <button class="btn" style="background:#777" onclick="closePin()">Cancel</button>
     </div>
   </div>
-
   <div id="secretRoom">
     <div class="top-bar">
-      <div>
-        <strong>Private Room</strong><br />
-        <span class="id-badge" id="myIdDisplay" onclick="copyMyId()">ID: loading...</span>
-      </div>
+      <strong>Private Room</strong>
       <div>
         <button class="btn" style="background:#2e7d32" onclick="enableNotifications()">🔔 Alerts</button>
         <button class="btn" style="background:#ef6c00" onclick="testAlert()">Test</button>
-        <button class="btn" style="background:#1565c0" onclick="startCall(false)">📞</button>
-        <button class="btn" style="background:#6a1b9a" onclick="startCall(true)">📹</button>
-        <button class="btn" style="background:#c62828" onclick="lockRoom()">Lock</button>
+        <button class="btn" style="background:#1565c0" onclick="startCall(false)">📞 Call</button>
+        <button class="btn" style="background:#6a1b9a" onclick="startCall(true)">📹 Video</button>
+        <button class="btn" style="background:#555" onclick="lockRoom()">Lock</button>
       </div>
     </div>
-
     <div id="videoBox">
-      <video id="localVideo" autoplay muted playsinline></video>
-      <video id="remoteVideo" autoplay playsinline></video>
+      <div class="videos">
+        <video id="localVideo" autoplay muted playsinline></video>
+        <video id="remoteVideo" autoplay playsinline></video>
+      </div>
+      <button class="end-btn" onclick="endCall()">📵 End Call</button>
     </div>
-
     <div id="messages"></div>
-
     <div class="input-area">
+      <label class="photo-btn">📷<input type="file" accept="image/*" style="display:none" onchange="sendPhoto(event)" /></label>
       <input type="text" id="msgInput" placeholder="Write a message..." onkeypress="if(event.key==='Enter') sendMessage()" />
       <button class="btn" onclick="sendMessage()">Send</button>
     </div>
   </div>
   <script type="module">
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/firebase-messaging-sw.js');
-    }
-
-    document.querySelectorAll('img[data-img]').forEach(img => {
-      img.src = 'https://images.unsplash.' + 'com/' + img.getAttribute('data-img');
-    });
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/firebase-messaging-sw.js');
+    document.querySelectorAll('img[data-img]').forEach(img => img.src = 'https://images.unsplash.' + 'com/' + img.getAttribute('data-img'));
 
     const CDN = "https://www.gstatic." + "com/firebasejs/10.7.1/";
     const { initializeApp } = await import(CDN + "firebase-app.js");
-    const { getFirestore, collection, addDoc, onSnapshot, query, orderBy, updateDoc, deleteDoc, doc, serverTimestamp } = await import(CDN + "firebase-firestore.js");
+    const { getFirestore, collection, addDoc, onSnapshot, query, orderBy, updateDoc, deleteDoc, doc, setDoc, getDocs, serverTimestamp } = await import(CDN + "firebase-firestore.js");
     const { getMessaging, getToken } = await import(CDN + "firebase-messaging.js");
 
-    const firebaseConfig = {
+    const app = initializeApp({
       apiKey: "AIzaSyDzPG0fFw94lGcQDAFIcyrvv_-PQEM-DGc",
       authDomain: "mehndi-app-39a58." + "firebaseapp.com",
       projectId: "mehndi-app-39a58",
       storageBucket: "mehndi-app-39a58.firebasestorage.app",
       messagingSenderId: "1089249466547",
       appId: "1:1089249466547:web:92b1d180b780c3582bf8c6"
-    };
-
-    const app = initializeApp(firebaseConfig);
+    });
     const db = getFirestore(app);
     const messaging = getMessaging(app);
-    const ROOM_ID = "private_studio_8890";
+    const ROOM = "private_studio_8890";
 
     let myToken = localStorage.getItem("fcm_token") || "";
-    let myUserId = localStorage.getItem("chat_uid") || ("user_" + Math.random().toString(36).substring(2, 7));
-    localStorage.setItem("chat_uid", myUserId);
-    document.getElementById("myIdDisplay").innerText = "My ID: " + myUserId + " (Tap to copy)";
+    let myId = localStorage.getItem("chat_uid") || ("user_" + Math.random().toString(36).substring(2, 7));
+    localStorage.setItem("chat_uid", myId);
 
-    window.copyMyId = () => {
-      navigator.clipboard.writeText(myUserId);
-      alert("Copied Call ID: " + myUserId);
+    let taps = 0, timer;
+    document.getElementById("appTitle").onclick = () => {
+      taps++; clearTimeout(timer); timer = setTimeout(() => taps = 0, 1000);
+      if (taps === 3) { taps = 0; document.getElementById("pinModal").style.display = "flex"; document.getElementById("pinInput").focus(); }
     };
 
-    let tapCount = 0;
-    let tapTimer;
-    document.getElementById("appTitle").addEventListener("click", () => {
-      tapCount++;
-      clearTimeout(tapTimer);
-      tapTimer = setTimeout(() => { tapCount = 0; }, 1000);
-      if (tapCount === 3) {
-        tapCount = 0;
-        document.getElementById("pinModal").style.display = "flex";
-        document.getElementById("pinInput").focus();
-      }
-    });
-
-    window.closePin = () => {
-      document.getElementById("pinModal").style.display = "none";
-      document.getElementById("pinInput").value = "";
-    };
-
-    window.verifyPin = () => {
+    window.closePin = () => { document.getElementById("pinModal").style.display = "none"; document.getElementById("pinInput").value = ""; };
+    window.verifyPin = async () => {
       if (document.getElementById("pinInput").value === "8890") {
         closePin();
         document.getElementById("publicGallery").style.display = "none";
         document.getElementById("secretRoom").style.display = "block";
-        loadMessages();
-        initPeer();
-      } else {
-        alert("Wrong PIN");
-      }
+        await setDoc(doc(db, "active_users", myId), { peerId: myId, room: ROOM, updatedAt: serverTimestamp() });
+        loadMessages(); initPeer();
+      } else alert("Wrong PIN");
     };
-
-    window.lockRoom = () => {
-      document.getElementById("secretRoom").style.display = "none";
-      document.getElementById("publicGallery").style.display = "grid";
-    };
+    window.lockRoom = () => { endCall(); document.getElementById("secretRoom").style.display = "none"; document.getElementById("publicGallery").style.display = "grid"; };
 
     window.enableNotifications = async () => {
       try {
-        const perm = await Notification.requestPermission();
-        if (perm !== "granted") {
-          return alert("Phone settings mein Chrome ki Notification permission ON karein.");
-        }
+        if ((await Notification.requestPermission()) !== "granted") return alert("Chrome settings mein Notification ON karein.");
         const reg = await navigator.serviceWorker.ready;
-        const token = await getToken(messaging, {
-          vapidKey: "BN1398CPsW7HdDbasH73ZVDLK2NeN19MJQ08nMnMBqDGD6OF7-Jy8V-1UEfyAE1RLY4fkeDLhNr-qR3YYesCix8",
-          serviceWorkerRegistration: reg
-        });
+        const token = await getToken(messaging, { vapidKey: "BN1398CPsW7HdDbasH73ZVDLK2NeN19MJQ08nMnMBqDGD6OF7-Jy8V-1UEfyAE1RLY4fkeDLhNr-qR3YYesCix8", serviceWorkerRegistration: reg });
         if (token) {
-          myToken = token;
-          localStorage.setItem("fcm_token", token);
-          await fetch("/save-token", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ token, room: ROOM_ID })
-          });
+          myToken = token; localStorage.setItem("fcm_token", token);
+          await fetch("/save-token", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, room: ROOM }) });
           alert("Today News Alerts Activated!");
         }
-      } catch (e) {
-        alert("Error: " + e.message);
-      }
+      } catch (e) { alert("Error: " + e.message); }
     };
 
-    window.testAlert = async () => {
-      alert("Ab 5 second mein screen lock (band) karein — Today News alert aayegi!");
-      setTimeout(() => {
-        fetch("/notify", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ senderToken: myToken, room: ROOM_ID, isTest: true })
-        });
-      }, 5000);
+    window.testAlert = () => {
+      alert("5 second mein screen band karein — Today News alert aayegi!");
+      setTimeout(() => fetch("/notify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ senderToken: myToken, room: ROOM, isTest: true }) }), 5000);
     };
 
-    let unsubscribeChat = null;
+    let unsub = null;
     function loadMessages() {
-      if (unsubscribeChat) unsubscribeChat();
-      const q = query(collection(db, "chats"), orderBy("createdAt", "asc"));
-      unsubscribeChat = onSnapshot(q, (snapshot) => {
-        const box = document.getElementById("messages");
-        box.innerHTML = "";
-        const sevenDaysAgo = Date.now() - (7 * 24 * 60 * 60 * 1000);
-
-        snapshot.forEach((docSnap) => {
-          const data = docSnap.data();
-          if (data.room !== ROOM_ID) return;
-
-          const msgTime = data.createdAt ? data.createdAt.toMillis() : Date.now();
-          if (msgTime < sevenDaysAgo) {
-            deleteDoc(doc(db, "chats", docSnap.id));
-            return;
-          }
-
-          const div = document.createElement("div");
-          div.className = "msg " + (data.sender === myUserId ? "me" : "");
-          const span = document.createElement("span");
-          span.textContent = data.text;
-          div.appendChild(span);
-
-          if (data.sender === myUserId) {
-            const editBtn = document.createElement("button");
-            editBtn.className = "edit-btn";
-            editBtn.textContent = "✏️";
-            editBtn.onclick = async () => {
-              const newText = prompt("Edit message:", data.text);
-              if (newText && newText.trim()) {
-                await updateDoc(doc(db, "chats", docSnap.id), { text: newText.trim() });
-              }
-            };
-            div.appendChild(editBtn);
+      if (unsub) unsub();
+      unsub = onSnapshot(query(collection(db, "chats"), orderBy("createdAt", "asc")), (snap) => {
+        const box = document.getElementById("messages"); box.innerHTML = "";
+        const limit = Date.now() - 604800000;
+        snap.forEach((d) => {
+          const data = d.data();
+          if (data.room !== ROOM) return;
+          if ((data.createdAt ? data.createdAt.toMillis() : Date.now()) < limit) { deleteDoc(doc(db, "chats", d.id)); return; }
+          const div = document.createElement("div"); div.className = "msg " + (data.sender === myId ? "me" : "");
+          if (data.image) {
+            const img = document.createElement("img"); img.src = data.image; img.className = "chat-photo"; div.appendChild(img);
+          } else {
+            const span = document.createElement("span"); span.textContent = data.text; div.appendChild(span);
+            if (data.sender === myId) {
+              const btn = document.createElement("button"); btn.className = "edit-btn"; btn.textContent = "✏️";
+              btn.onclick = async () => { const t = prompt("Edit:", data.text); if (t && t.trim()) await updateDoc(doc(db, "chats", d.id), { text: t.trim() }); };
+              div.appendChild(btn);
+            }
           }
           box.appendChild(div);
         });
@@ -238,63 +169,68 @@
     }
 
     window.sendMessage = async () => {
-      const input = document.getElementById("msgInput");
-      const text = input.value.trim();
-      if (!text) return;
-      input.value = "";
-
-      await addDoc(collection(db, "chats"), {
-        text,
-        sender: myUserId,
-        room: ROOM_ID,
-        createdAt: serverTimestamp()
-      });
-
-      fetch("/notify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ senderToken: myToken, room: ROOM_ID })
-      });
+      const inp = document.getElementById("msgInput"), text = inp.value.trim();
+      if (!text) return; inp.value = "";
+      await addDoc(collection(db, "chats"), { text, sender: myId, room: ROOM, createdAt: serverTimestamp() });
+      fetch("/notify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ senderToken: myToken, room: ROOM }) });
     };
 
-    let peer;
+    window.sendPhoto = (e) => {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = async () => {
+          const c = document.createElement("canvas"), maxW = 700, scale = maxW / img.width;
+          c.width = img.width > maxW ? maxW : img.width; c.height = img.width > maxW ? img.height * scale : img.height;
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          await addDoc(collection(db, "chats"), { image: c.toDataURL("image/jpeg", 0.65), sender: myId, room: ROOM, createdAt: serverTimestamp() });
+          fetch("/notify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ senderToken: myToken, room: ROOM }) });
+          e.target.value = "";
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    let peer, currentCall = null, localStream = null;
     function initPeer() {
       if (peer) return;
-      peer = new Peer(myUserId);
+      peer = new Peer(myId);
       peer.on("call", async (call) => {
         try {
-          const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+          localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
           document.getElementById("videoBox").style.display = "flex";
-          document.getElementById("localVideo").srcObject = stream;
-          call.answer(stream);
-          call.on("stream", (remoteStream) => {
-            document.getElementById("remoteVideo").srcObject = remoteStream;
-          });
-        } catch (err) {
-          alert("Camera/Mic permission needed.");
-        }
+          document.getElementById("localVideo").srcObject = localStream;
+          currentCall = call; call.answer(localStream);
+          call.on("stream", (rs) => document.getElementById("remoteVideo").srcObject = rs);
+          call.on("close", endCall);
+        } catch (err) { alert("Camera/Mic permission needed."); }
       });
     }
 
     window.startCall = async (withVideo) => {
-      const targetId = prompt("Enter partner's ID (Your ID: " + myUserId + ")");
-      if (!targetId) return;
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: withVideo, audio: true });
+        const snap = await getDocs(collection(db, "active_users"));
+        let targetId = null;
+        snap.forEach(d => { if (d.id !== myId && d.data().room === ROOM) targetId = d.id; });
+        if (!targetId) return alert("Partner abhi room mein online nahi hai. Pehle Today News alert bhej dein!");
+        localStream = await navigator.mediaDevices.getUserMedia({ video: withVideo, audio: true });
         document.getElementById("videoBox").style.display = "flex";
-        document.getElementById("localVideo").srcObject = stream;
-        const call = peer.call(targetId.trim(), stream);
-        call.on("stream", (remoteStream) => {
-          document.getElementById("remoteVideo").srcObject = remoteStream;
-        });
-        fetch("/notify", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ senderToken: myToken, room: ROOM_ID })
-        });
-      } catch (err) {
-        alert("Call failed: " + err.message);
-      }
+        document.getElementById("localVideo").srcObject = localStream;
+        currentCall = peer.call(targetId, localStream);
+        currentCall.on("stream", (rs) => document.getElementById("remoteVideo").srcObject = rs);
+        currentCall.on("close", endCall);
+        fetch("/notify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ senderToken: myToken, room: ROOM }) });
+      } catch (err) { alert("Call failed: " + err.message); }
+    };
+
+    window.endCall = () => {
+      if (currentCall) { currentCall.close(); currentCall = null; }
+      if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+      document.getElementById("videoBox").style.display = "none";
+      document.getElementById("localVideo").srcObject = null;
+      document.getElementById("remoteVideo").srcObject = null;
     };
   </script>
 </body>
