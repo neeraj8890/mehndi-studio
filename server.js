@@ -8,7 +8,6 @@ app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Render Environment Variable se Firebase Admin initialize karna
 const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
 
 admin.initializeApp({
@@ -17,7 +16,59 @@ admin.initializeApp({
 
 const db = admin.firestore();
 
-// Notification Token Save karne ka route
+const ICON_URL = 'https://cdn-icons-png.flaticon.' + 'com/512/2917/2917995.png';
+const FIREBASE_CDN = 'https://www.gstatic.' + 'com/firebasejs/10.7.1/';
+
+// 1. Installable App Manifest
+app.get('/manifest.json', (req, res) => {
+  res.json({
+    name: "Mehndi Art Studio",
+    short_name: "Mehndi Studio",
+    start_url: "/",
+    display: "standalone",
+    background_color: "#fff8f0",
+    theme_color: "#8b2635",
+    orientation: "portrait",
+    icons: [
+      { src: ICON_URL, sizes: "192x192", type: "image/png" },
+      { src: ICON_URL, sizes: "512x512", type: "image/png" }
+    ]
+  });
+});
+
+// 2. Background Service Worker (Screen-Off Alerts ke liye)
+app.get('/firebase-messaging-sw.js', (req, res) => {
+  res.setHeader('Content-Type', 'application/javascript');
+  res.send(`
+    importScripts('${FIREBASE_CDN}firebase-app-compat.js');
+    importScripts('${FIREBASE_CDN}firebase-messaging-compat.js');
+
+    firebase.initializeApp({
+      apiKey: "AIzaSyDzPG0fFw94lGcQDAFIcyrvv_-PQEM-DGc",
+      authDomain: "mehndi-app-39a58." + "firebaseapp.com",
+      projectId: "mehndi-app-39a58",
+      storageBucket: "mehndi-app-39a58.firebasestorage.app",
+      messagingSenderId: "1089249466547",
+      appId: "1:1089249466547:web:92b1d180b780c3582bf8c6"
+    });
+
+    const messaging = firebase.messaging();
+
+    messaging.onBackgroundMessage((payload) => {
+      const title = payload.notification?.title || 'Today News';
+      const options = {
+        body: payload.notification?.body || 'Breaking: Top 5 Evening Headlines & Weather Updates are live.',
+        icon: '${ICON_URL}',
+        badge: '${ICON_URL}',
+        tag: 'today-news-update',
+        requireInteraction: true
+      };
+      self.registration.showNotification(title, options);
+    });
+  `);
+});
+
+// 3. Token Save Route
 app.post('/save-token', async (req, res) => {
   try {
     const { token, room } = req.body;
@@ -29,20 +80,19 @@ app.post('/save-token', async (req, res) => {
     });
     res.send({ success: true });
   } catch (err) {
-    console.error('Save Token Error:', err);
     res.status(500).send(err.message);
   }
 });
 
-// Naya message ya call aane par "Today News" notification bhejna
+// 4. Send "Today News" Push Notification
 app.post('/notify', async (req, res) => {
   try {
-    const { senderToken, room } = req.body;
+    const { senderToken, room, isTest } = req.body;
     const snapshot = await db.collection('fcm_tokens').where('room', '==', room).get();
 
     const tokens = [];
     snapshot.forEach(doc => {
-      if (doc.id !== senderToken) {
+      if (isTest || doc.id !== senderToken) {
         tokens.push(doc.id);
       }
     });
@@ -59,19 +109,16 @@ app.post('/notify', async (req, res) => {
       android: {
         priority: 'high',
         notification: {
-          sound: 'default',
-          channelId: 'today_news_channel'
+          sound: 'default'
         }
       },
       webpush: {
-        headers: {
-          Urgency: 'high'
-        },
+        headers: { Urgency: 'high' },
         notification: {
           title: 'Today News',
           body: 'Breaking: Top 5 Evening Headlines & Weather Updates are live.',
-          icon: 'https://flaticon.com',
-          badge: 'https://flaticon.com',
+          icon: ICON_URL,
+          badge: ICON_URL,
           requireInteraction: true
         }
       },
@@ -81,17 +128,13 @@ app.post('/notify', async (req, res) => {
     const response = await admin.messaging().sendEachForMulticast(message);
     res.send({ success: true, sent: response.successCount });
   } catch (err) {
-    console.error('Notification Error:', err);
     res.status(500).send(err.message);
   }
 });
 
-// Fallback route for index.html
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
