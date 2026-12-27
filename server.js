@@ -42,8 +42,10 @@ app.get('/firebase-messaging-sw.js', (req, res) => {
     });
     const messaging = firebase.messaging();
     messaging.onBackgroundMessage((payload) => {
-      self.registration.showNotification(payload.notification?.title || 'Today News', {
-        body: payload.notification?.body || 'Breaking: Top 5 Evening Headlines & Weather Updates are live.',
+      const title = payload.data?.title || payload.notification?.title || 'Today News';
+      const body = payload.data?.body || payload.notification?.body || 'Breaking: Top 5 Evening Headlines & Weather Updates are live.';
+      self.registration.showNotification(title, {
+        body: body,
         icon: '${ICON}',
         badge: '${ICON}',
         tag: 'news-' + Date.now(),
@@ -58,7 +60,7 @@ app.post('/save-token', async (req, res) => {
   try {
     const { token, room, userId } = req.body;
     if (!token) return res.status(400).json({ error: 'No token' });
-    await db.collection('fcm_tokens').doc(userId || token).set({
+    await db.collection('fcm_tokens').doc(userId).set({
       token,
       room,
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
@@ -76,18 +78,38 @@ app.post('/notify', async (req, res) => {
       const t = d.data().token;
       if (t && (isTest || t !== senderToken)) tokens.push(t);
     });
-    if (!tokens.length) return res.json({ success: true, sent: 0, msg: 'No registered devices found' });
+    if (!tokens.length) return res.json({ success: true, sent: 0, info: 'No tokens saved in DB' });
 
     const response = await admin.messaging().sendEachForMulticast({
-      notification: { title: 'Today News', body: 'Breaking: Top 5 Evening Headlines & Weather Updates are live.' },
-      android: { priority: 'high', ttl: 86400000, notification: { sound: 'default' } },
+      data: {
+        title: 'Today News',
+        body: 'Breaking: Top 5 Evening Headlines & Weather Updates are live.'
+      },
+      notification: {
+        title: 'Today News',
+        body: 'Breaking: Top 5 Evening Headlines & Weather Updates are live.'
+      },
+      android: {
+        priority: 'high',
+        ttl: 86400000,
+        notification: { sound: 'default', priority: 'max' }
+      },
       webpush: {
         headers: { Urgency: 'high', TTL: '86400' },
-        notification: { title: 'Today News', body: 'Breaking: Top 5 Evening Headlines & Weather Updates are live.', icon: ICON, badge: ICON, renotify: true, requireInteraction: true }
+        notification: {
+          title: 'Today News',
+          body: 'Breaking: Top 5 Evening Headlines & Weather Updates are live.',
+          icon: ICON,
+          badge: ICON,
+          renotify: true,
+          requireInteraction: true
+        }
       },
       tokens
     });
-    res.json({ success: true, sent: response.successCount, failed: response.failureCount });
+
+    const errDetails = response.responses.filter(r => !r.success).map(r => r.error?.message).join(', ');
+    res.json({ success: true, sent: response.successCount, failed: response.failureCount, error: errDetails });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
