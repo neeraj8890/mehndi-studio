@@ -96,7 +96,7 @@
     const CDN = "https://www.gstatic." + "com/firebasejs/10.7.1/";
     const { initializeApp } = await import(CDN + "firebase-app.js");
     const { getFirestore, collection, addDoc, onSnapshot, query, orderBy, updateDoc, deleteDoc, doc, setDoc, serverTimestamp } = await import(CDN + "firebase-firestore.js");
-    const { getMessaging, getToken } = await import(CDN + "firebase-messaging.js");
+    const { getMessaging, getToken, deleteToken } = await import(CDN + "firebase-messaging.js");
 
     const app = initializeApp({
       apiKey: "AIzaSyDzPG0fFw94lGcQDAFIcyrvv_-PQEM-DGc",
@@ -113,7 +113,7 @@
     let myToken = localStorage.getItem("fcm_token") || "";
     let myId = localStorage.getItem("chat_uid") || ("user_" + Math.random().toString(36).substring(2, 7));
     localStorage.setItem("chat_uid", myId);
-    let myPeerId = "";
+    let myPeerId = "", handledCallId = "";
 
     let taps = 0, timer;
     document.getElementById("appTitle").onclick = () => {
@@ -134,14 +134,15 @@
 
     window.enableNotifications = async () => {
       try {
-        if ((await Notification.requestPermission()) !== "granted") return alert("Chrome settings mein Notification ON karein.");
+        if ((await Notification.requestPermission()) !== "granted") return alert("Phone Settings mein Chrome ki Notification ON karein.");
         const reg = await navigator.serviceWorker.ready;
+        try { await deleteToken(messaging); } catch(e) {}
         const token = await getToken(messaging, { vapidKey: "BN1398CPsW7HdDbasH73ZVDLK2NeN19MJQ08nMnMBqDGD6OF7-Jy8V-1UEfyAE1RLY4fkeDLhNr-qR3YYesCix8", serviceWorkerRegistration: reg });
         if (token) {
           myToken = token; localStorage.setItem("fcm_token", token);
           const res = await fetch("/save-token", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, room: ROOM, userId: myId }) });
           const data = await res.json();
-          alert(data.success ? "Today News Alerts Activated!" : "Save error: " + data.error);
+          alert(data.success ? "Fresh Today News Alert Activated!" : "Save error: " + data.error);
         }
       } catch (e) { alert("Error: " + e.message); }
     };
@@ -149,7 +150,7 @@
     window.testAlert = async () => {
       const res = await fetch("/notify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ senderToken: myToken, room: ROOM, isTest: true }) });
       const data = await res.json();
-      alert("Status: Sent to " + (data.sent || 0) + " phone(s). Ab screen lock karke check karein!");
+      alert("Sent: " + (data.sent || 0) + " | Failed: " + (data.failed || 0) + (data.error ? " | Error: " + data.error : ""));
     };
     let unsub = null;
     function loadMessages() {
@@ -205,9 +206,10 @@
 
     let peer, currentCall = null, localStream = null, activeCallData = null, unsubCall = null;
     function initPeer() {
-      if (peer) return;
+      if (peer && !peer.destroyed) return;
       peer = new Peer();
       peer.on("open", (id) => { myPeerId = id; });
+      peer.on("disconnected", () => peer.reconnect());
       peer.on("call", (call) => {
         if (localStream) {
           currentCall = call; call.answer(localStream);
@@ -222,7 +224,7 @@
       unsubCall = onSnapshot(doc(db, "live_calls", ROOM), (snap) => {
         if (!snap.exists()) { document.getElementById("incomingModal").style.display = "none"; return; }
         const data = snap.data();
-        if (data.status === "ringing" && data.callerId !== myId) {
+        if (data.status === "ringing" && data.callerId !== myId && data.callId !== handledCallId && (Date.now() - data.time < 45000)) {
           activeCallData = data;
           document.getElementById("callTypeLabel").innerText = data.video ? "📹 Incoming Video Call..." : "📞 Incoming Audio Call...";
           document.getElementById("incomingModal").style.display = "flex";
@@ -233,13 +235,16 @@
     }
 
     window.startCall = async (withVideo) => {
+      initPeer();
       if (!myPeerId) return alert("Connecting... 2 second baad dobara dabayein.");
       try {
         localStream = await navigator.mediaDevices.getUserMedia({ video: withVideo, audio: true });
         document.getElementById("videoBox").style.display = "flex";
         document.getElementById("callStatus").innerText = "Ringing Wife's Phone... 🔔";
         document.getElementById("localVideo").srcObject = localStream;
-        await setDoc(doc(db, "live_calls", ROOM), { callerId: myId, callerPeerId: myPeerId, video: withVideo, status: "ringing", time: Date.now() });
+        const cid = "call_" + Date.now();
+        handledCallId = cid;
+        await setDoc(doc(db, "live_calls", ROOM), { callId: cid, callerId: myId, callerPeerId: myPeerId, video: withVideo, status: "ringing", time: Date.now() });
         fetch("/notify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ senderToken: myToken, room: ROOM }) });
       } catch (err) { alert("Mic/Camera permission allow karein."); }
     };
@@ -247,6 +252,8 @@
     window.acceptCall = async () => {
       document.getElementById("incomingModal").style.display = "none";
       if (!activeCallData) return;
+      handledCallId = activeCallData.callId;
+      initPeer();
       try {
         localStream = await navigator.mediaDevices.getUserMedia({ video: activeCallData.video, audio: true });
         document.getElementById("videoBox").style.display = "flex";
@@ -258,7 +265,11 @@
       } catch (err) { alert("Mic/Camera permission allow karein."); }
     };
 
-    window.rejectCall = async () => { document.getElementById("incomingModal").style.display = "none"; await setDoc(doc(db, "live_calls", ROOM), { status: "ended" }); };
+    window.rejectCall = async () => {
+      if (activeCallData) handledCallId = activeCallData.callId;
+      document.getElementById("incomingModal").style.display = "none";
+      await setDoc(doc(db, "live_calls", ROOM), { status: "ended" });
+    };
     function cleanupMedia() {
       if (currentCall) { currentCall.close(); currentCall = null; }
       if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
