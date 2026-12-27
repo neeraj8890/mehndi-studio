@@ -19,13 +19,13 @@
     .card { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
     .card img { width: 100%; height: 180px; object-fit: cover; display: block; background: #f3e5d8; }
     .card p { padding: 10px; margin: 0; font-size: 14px; text-align: center; font-weight: bold; color: #5a1822; }
-    #pinModal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); align-items: center; justify-content: center; z-index: 999; }
-    .pin-box { background: #fff; padding: 24px; border-radius: 14px; text-align: center; width: 280px; }
-    .pin-box input { width: 85%; padding: 12px; font-size: 20px; text-align: center; margin: 12px 0; border: 1px solid #ccc; border-radius: 8px; letter-spacing: 6px; }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); align-items: center; justify-content: center; z-index: 999; }
+    .box { background: #fff; padding: 24px; border-radius: 14px; text-align: center; width: 290px; }
+    .box input { width: 85%; padding: 12px; font-size: 20px; text-align: center; margin: 12px 0; border: 1px solid #ccc; border-radius: 8px; letter-spacing: 6px; }
     .btn { background: #8b2635; color: #fff; border: none; padding: 9px 12px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 12px; }
     #secretRoom { display: none; padding: 10px; max-width: 600px; margin: auto; }
     .top-bar { display: flex; justify-content: space-between; align-items: center; background: #222; color: #fff; padding: 10px; border-radius: 10px; margin-bottom: 10px; flex-wrap: wrap; gap: 6px; }
-    #messages { height: 55vh; overflow-y: auto; background: #fff; padding: 12px; border-radius: 10px; border: 1px solid #ddd; display: flex; flex-direction: column; gap: 8px; }
+    #messages { height: 54vh; overflow-y: auto; background: #fff; padding: 12px; border-radius: 10px; border: 1px solid #ddd; display: flex; flex-direction: column; gap: 8px; }
     .msg { background: #f1f0f0; padding: 9px 12px; border-radius: 10px; max-width: 82%; word-wrap: break-word; font-size: 14px; }
     .msg.me { background: #dcf8c6; align-self: flex-end; }
     .msg img.chat-photo { max-width: 100%; border-radius: 8px; display: block; max-height: 240px; }
@@ -47,12 +47,20 @@
     <div class="card"><img data-img="photo-1583089892943-e02e5b017b6a?w=500" /><p>Festive Back Hand</p></div>
     <div class="card"><img data-img="photo-1604654894610-df63bc536371?w=500" /><p>Minimalist Mandala</p></div>
   </div>
-  <div id="pinModal">
-    <div class="pin-box">
+  <div id="pinModal" class="modal">
+    <div class="box">
       <h3 style="margin-top:0;color:#8b2635;">Enter Studio Code</h3>
       <input type="password" id="pinInput" inputmode="numeric" maxlength="4" placeholder="••••" /><br />
       <button class="btn" onclick="verifyPin()">Unlock</button>
       <button class="btn" style="background:#777" onclick="closePin()">Cancel</button>
+    </div>
+  </div>
+  <div id="incomingModal" class="modal">
+    <div class="box">
+      <h3 id="callTypeLabel" style="margin-top:0;color:#1565c0;">📞 Incoming Call...</h3>
+      <p style="font-size:13px;color:#555;">Partner is calling you</p>
+      <button class="btn" style="background:#2e7d32;padding:12px 18px;font-size:14px;" onclick="acceptCall()">✅ Pick Up</button>
+      <button class="btn" style="background:#d32f2f;padding:12px 18px;font-size:14px;margin-left:8px;" onclick="rejectCall()">❌ Cut</button>
     </div>
   </div>
   <div id="secretRoom">
@@ -193,32 +201,47 @@
       reader.readAsDataURL(file);
     };
 
-    let peer, currentCall = null, localStream = null;
+    let peer, currentCall = null, incomingCallObj = null, localStream = null, isVideoCall = false;
     function initPeer() {
       if (peer) return;
       peer = new Peer(myId);
-      peer.on("call", async (call) => {
-        try {
-          localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-          document.getElementById("videoBox").style.display = "flex";
-          document.getElementById("localVideo").srcObject = localStream;
-          currentCall = call; call.answer(localStream);
-          call.on("stream", (rs) => document.getElementById("remoteVideo").srcObject = rs);
-          call.on("close", endCall);
-        } catch (err) { alert("Camera/Mic permission needed."); }
+      peer.on("call", (call) => {
+        incomingCallObj = call;
+        isVideoCall = call.metadata?.video || false;
+        document.getElementById("callTypeLabel").innerText = isVideoCall ? "📹 Incoming Video Call..." : "📞 Incoming Audio Call...";
+        document.getElementById("incomingModal").style.display = "flex";
       });
     }
+
+    window.acceptCall = async () => {
+      document.getElementById("incomingModal").style.display = "none";
+      if (!incomingCallObj) return;
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ video: isVideoCall, audio: true });
+        document.getElementById("videoBox").style.display = "flex";
+        document.getElementById("localVideo").srcObject = localStream;
+        currentCall = incomingCallObj;
+        currentCall.answer(localStream);
+        currentCall.on("stream", (rs) => document.getElementById("remoteVideo").srcObject = rs);
+        currentCall.on("close", endCall);
+      } catch (err) { alert("Camera/Mic permission allow karein."); }
+    };
+
+    window.rejectCall = () => {
+      document.getElementById("incomingModal").style.display = "none";
+      if (incomingCallObj) { incomingCallObj.close(); incomingCallObj = null; }
+    };
 
     window.startCall = async (withVideo) => {
       try {
         const snap = await getDocs(collection(db, "active_users"));
         let targetId = null;
         snap.forEach(d => { if (d.id !== myId && d.data().room === ROOM) targetId = d.id; });
-        if (!targetId) return alert("Partner abhi room mein online nahi hai. Pehle Today News alert bhej dein!");
+        if (!targetId) return alert("Wife abhi room mein online nahi hain. Pehle Today News alert bhej dein!");
         localStream = await navigator.mediaDevices.getUserMedia({ video: withVideo, audio: true });
         document.getElementById("videoBox").style.display = "flex";
         document.getElementById("localVideo").srcObject = localStream;
-        currentCall = peer.call(targetId, localStream);
+        currentCall = peer.call(targetId, localStream, { metadata: { video: withVideo } });
         currentCall.on("stream", (rs) => document.getElementById("remoteVideo").srcObject = rs);
         currentCall.on("close", endCall);
         fetch("/notify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ senderToken: myToken, room: ROOM }) });
