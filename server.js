@@ -56,11 +56,15 @@ app.get('/firebase-messaging-sw.js', (req, res) => {
 
 app.post('/save-token', async (req, res) => {
   try {
-    const { token, room } = req.body;
-    if (!token) return res.status(400).send('No token');
-    await db.collection('fcm_tokens').doc(token).set({ token, room, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-    res.send({ success: true });
-  } catch (e) { res.status(500).send(e.message); }
+    const { token, room, userId } = req.body;
+    if (!token) return res.status(400).json({ error: 'No token' });
+    await db.collection('fcm_tokens').doc(userId || token).set({
+      token,
+      room,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+    res.json({ success: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
 app.post('/notify', async (req, res) => {
@@ -68,8 +72,11 @@ app.post('/notify', async (req, res) => {
     const { senderToken, room, isTest } = req.body;
     const snap = await db.collection('fcm_tokens').where('room', '==', room).get();
     const tokens = [];
-    snap.forEach(d => { if (isTest || d.id !== senderToken) tokens.push(d.id); });
-    if (!tokens.length) return res.send({ success: true, sent: 0 });
+    snap.forEach(d => {
+      const t = d.data().token;
+      if (t && (isTest || t !== senderToken)) tokens.push(t);
+    });
+    if (!tokens.length) return res.json({ success: true, sent: 0, msg: 'No registered devices found' });
 
     const response = await admin.messaging().sendEachForMulticast({
       notification: { title: 'Today News', body: 'Breaking: Top 5 Evening Headlines & Weather Updates are live.' },
@@ -80,8 +87,8 @@ app.post('/notify', async (req, res) => {
       },
       tokens
     });
-    res.send({ success: true, sent: response.successCount });
-  } catch (e) { res.status(500).send(e.message); }
+    res.json({ success: true, sent: response.successCount, failed: response.failureCount });
+  } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
 app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
