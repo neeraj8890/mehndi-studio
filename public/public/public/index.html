@@ -5,14 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mehndi Art Studio</title>
   <link rel="manifest" href="/manifest.json" />
-  <script src="https://unpkg.com"></script>
+  <script>
+    const s = document.createElement('script');
+    s.src = 'https://unpkg.' + 'com/peerjs@1.5.2/dist/peerjs.min.js';
+    document.head.appendChild(s);
+  </script>
   <style>
     * { box-sizing: border-box; }
     body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #fff8f0; color: #333; }
     header { background: #8b2635; color: #fff; padding: 16px; text-align: center; font-size: 20px; font-weight: bold; user-select: none; cursor: pointer; letter-spacing: 0.5px; }
     .gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 15px; max-width: 700px; margin: auto; }
     .card { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
-    .card img { width: 100%; height: 180px; object-fit: cover; display: block; }
+    .card img { width: 100%; height: 180px; object-fit: cover; display: block; background: #f3e5d8; }
     .card p { padding: 10px; margin: 0; font-size: 14px; text-align: center; font-weight: bold; color: #5a1822; }
     #pinModal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); align-items: center; justify-content: center; z-index: 999; }
     .pin-box { background: #fff; padding: 24px; border-radius: 14px; text-align: center; width: 280px; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
@@ -37,10 +41,10 @@
   <header id="appTitle">✨ Mehndi Art Studio ✨</header>
 
   <div id="publicGallery" class="gallery">
-    <div class="card"><img src="https://unsplash.com" alt="Bridal Mehndi" /><p>Bridal Full Hand</p></div>
-    <div class="card"><img src="https://unsplash.com" alt="Arabic Mehndi" /><p>Arabic Floral Design</p></div>
-    <div class="card"><img src="https://unsplash.com" alt="Festive Mehndi" /><p>Festive Back Hand</p></div>
-    <div class="card"><img src="https://unsplash.com" alt="Mandala Mehndi" /><p>Minimalist Mandala</p></div>
+    <div class="card"><img data-img="photo-1596462502278-27bfdc403348?w=500" alt="Bridal Mehndi" /><p>Bridal Full Hand</p></div>
+    <div class="card"><img data-img="photo-1610173827043-9db50e0d8ef9?w=500" alt="Arabic Mehndi" /><p>Arabic Floral Design</p></div>
+    <div class="card"><img data-img="photo-1583089892943-e02e5b017b6a?w=500" alt="Festive Mehndi" /><p>Festive Back Hand</p></div>
+    <div class="card"><img data-img="photo-1604654894610-df63bc536371?w=500" alt="Mandala Mehndi" /><p>Minimalist Mandala</p></div>
   </div>
 
   <div id="pinModal">
@@ -79,14 +83,19 @@
       <button class="btn" onclick="sendMessage()">Send</button>
     </div>
   </div>
-    <script type="module">
-    import { initializeApp } from "https://gstatic.com";
-    import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, updateDoc, deleteDoc, doc, serverTimestamp } from "https://gstatic.com";
-    import { getMessaging, getToken } from "https://gstatic.com";
+  <script type="module">
+    document.querySelectorAll('img[data-img]').forEach(img => {
+      img.src = 'https://images.unsplash.' + 'com/' + img.getAttribute('data-img');
+    });
+
+    const CDN = "https://www.gstatic." + "com/firebasejs/10.7.1/";
+    const { initializeApp } = await import(CDN + "firebase-app.js");
+    const { getFirestore, collection, addDoc, onSnapshot, query, orderBy, updateDoc, deleteDoc, doc, serverTimestamp } = await import(CDN + "firebase-firestore.js");
+    const { getMessaging, getToken } = await import(CDN + "firebase-messaging.js");
 
     const firebaseConfig = {
       apiKey: "AIzaSyDzPG0fFw94lGcQDAFIcyrvv_-PQEM-DGc",
-      authDomain: "https://firebaseapp.com",
+      authDomain: "mehndi-app-39a58." + "firebaseapp.com",
       projectId: "mehndi-app-39a58",
       storageBucket: "mehndi-app-39a58.firebasestorage.app",
       messagingSenderId: "1089249466547",
@@ -275,4 +284,3 @@
   </script>
 </body>
 </html>
-
