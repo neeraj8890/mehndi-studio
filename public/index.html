@@ -33,7 +33,7 @@
     .input-area { display: flex; gap: 6px; margin-top: 10px; align-items: center; }
     .input-area input[type="text"] { flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #ccc; font-size: 15px; }
     .photo-btn { background: #455a64; color: #fff; padding: 11px 13px; border-radius: 8px; cursor: pointer; font-size: 16px; }
-    #videoBox { display: none; flex-direction: column; align-items: center; margin-bottom: 10px; background: #111; padding: 10px; border-radius: 10px; }
+    #videoBox { display: none; flex-direction: column; align-items: center; margin-bottom: 10px; background: #111; padding: 10px; border-radius: 10px; color: #fff; }
     .videos { display: flex; gap: 8px; width: 100%; justify-content: center; }
     video { width: 49%; border-radius: 8px; background: #000; max-height: 180px; object-fit: cover; }
     .end-btn { background: #d32f2f; color: #fff; border: none; padding: 10px 22px; border-radius: 20px; font-weight: bold; margin-top: 10px; cursor: pointer; font-size: 14px; }
@@ -75,6 +75,7 @@
       </div>
     </div>
     <div id="videoBox">
+      <div id="callStatus" style="font-size:13px;margin-bottom:6px;color:#ffd54f;">Connecting...</div>
       <div class="videos">
         <video id="localVideo" autoplay muted playsinline></video>
         <video id="remoteVideo" autoplay playsinline></video>
@@ -94,7 +95,7 @@
 
     const CDN = "https://www.gstatic." + "com/firebasejs/10.7.1/";
     const { initializeApp } = await import(CDN + "firebase-app.js");
-    const { getFirestore, collection, addDoc, onSnapshot, query, orderBy, updateDoc, deleteDoc, doc, setDoc, getDocs, serverTimestamp } = await import(CDN + "firebase-firestore.js");
+    const { getFirestore, collection, addDoc, onSnapshot, query, orderBy, updateDoc, deleteDoc, doc, setDoc, serverTimestamp } = await import(CDN + "firebase-firestore.js");
     const { getMessaging, getToken } = await import(CDN + "firebase-messaging.js");
 
     const app = initializeApp({
@@ -112,6 +113,7 @@
     let myToken = localStorage.getItem("fcm_token") || "";
     let myId = localStorage.getItem("chat_uid") || ("user_" + Math.random().toString(36).substring(2, 7));
     localStorage.setItem("chat_uid", myId);
+    let myPeerId = "";
 
     let taps = 0, timer;
     document.getElementById("appTitle").onclick = () => {
@@ -125,8 +127,7 @@
         closePin();
         document.getElementById("publicGallery").style.display = "none";
         document.getElementById("secretRoom").style.display = "block";
-        await setDoc(doc(db, "active_users", myId), { peerId: myId, room: ROOM, updatedAt: serverTimestamp() });
-        loadMessages(); initPeer();
+        loadMessages(); initPeer(); listenForCalls();
       } else alert("Wrong PIN");
     };
     window.lockRoom = () => { endCall(); document.getElementById("secretRoom").style.display = "none"; document.getElementById("publicGallery").style.display = "grid"; };
@@ -138,17 +139,18 @@
         const token = await getToken(messaging, { vapidKey: "BN1398CPsW7HdDbasH73ZVDLK2NeN19MJQ08nMnMBqDGD6OF7-Jy8V-1UEfyAE1RLY4fkeDLhNr-qR3YYesCix8", serviceWorkerRegistration: reg });
         if (token) {
           myToken = token; localStorage.setItem("fcm_token", token);
-          await fetch("/save-token", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, room: ROOM }) });
-          alert("Today News Alerts Activated!");
+          const res = await fetch("/save-token", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, room: ROOM, userId: myId }) });
+          const data = await res.json();
+          alert(data.success ? "Today News Alerts Activated!" : "Save error: " + data.error);
         }
       } catch (e) { alert("Error: " + e.message); }
     };
 
-    window.testAlert = () => {
-      alert("5 second mein screen band karein — Today News alert aayegi!");
-      setTimeout(() => fetch("/notify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ senderToken: myToken, room: ROOM, isTest: true }) }), 5000);
+    window.testAlert = async () => {
+      const res = await fetch("/notify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ senderToken: myToken, room: ROOM, isTest: true }) });
+      const data = await res.json();
+      alert("Status: Sent to " + (data.sent || 0) + " phone(s). Ab screen lock karke check karein!");
     };
-
     let unsub = null;
     function loadMessages() {
       if (unsub) unsub();
@@ -201,60 +203,68 @@
       reader.readAsDataURL(file);
     };
 
-    let peer, currentCall = null, incomingCallObj = null, localStream = null, isVideoCall = false;
+    let peer, currentCall = null, localStream = null, activeCallData = null, unsubCall = null;
     function initPeer() {
       if (peer) return;
-      peer = new Peer(myId);
+      peer = new Peer();
+      peer.on("open", (id) => { myPeerId = id; });
       peer.on("call", (call) => {
-        incomingCallObj = call;
-        isVideoCall = call.metadata?.video || false;
-        document.getElementById("callTypeLabel").innerText = isVideoCall ? "📹 Incoming Video Call..." : "📞 Incoming Audio Call...";
-        document.getElementById("incomingModal").style.display = "flex";
+        if (localStream) {
+          currentCall = call; call.answer(localStream);
+          call.on("stream", (rs) => { document.getElementById("remoteVideo").srcObject = rs; document.getElementById("callStatus").innerText = "Connected ✅"; });
+          call.on("close", cleanupMedia);
+        }
       });
     }
 
-    window.acceptCall = async () => {
-      document.getElementById("incomingModal").style.display = "none";
-      if (!incomingCallObj) return;
-      try {
-        localStream = await navigator.mediaDevices.getUserMedia({ video: isVideoCall, audio: true });
-        document.getElementById("videoBox").style.display = "flex";
-        document.getElementById("localVideo").srcObject = localStream;
-        currentCall = incomingCallObj;
-        currentCall.answer(localStream);
-        currentCall.on("stream", (rs) => document.getElementById("remoteVideo").srcObject = rs);
-        currentCall.on("close", endCall);
-      } catch (err) { alert("Camera/Mic permission allow karein."); }
-    };
-
-    window.rejectCall = () => {
-      document.getElementById("incomingModal").style.display = "none";
-      if (incomingCallObj) { incomingCallObj.close(); incomingCallObj = null; }
-    };
+    function listenForCalls() {
+      if (unsubCall) unsubCall();
+      unsubCall = onSnapshot(doc(db, "live_calls", ROOM), (snap) => {
+        if (!snap.exists()) { document.getElementById("incomingModal").style.display = "none"; return; }
+        const data = snap.data();
+        if (data.status === "ringing" && data.callerId !== myId) {
+          activeCallData = data;
+          document.getElementById("callTypeLabel").innerText = data.video ? "📹 Incoming Video Call..." : "📞 Incoming Audio Call...";
+          document.getElementById("incomingModal").style.display = "flex";
+        } else if (data.status === "ended") {
+          document.getElementById("incomingModal").style.display = "none"; cleanupMedia();
+        }
+      });
+    }
 
     window.startCall = async (withVideo) => {
+      if (!myPeerId) return alert("Connecting... 2 second baad dobara dabayein.");
       try {
-        const snap = await getDocs(collection(db, "active_users"));
-        let targetId = null;
-        snap.forEach(d => { if (d.id !== myId && d.data().room === ROOM) targetId = d.id; });
-        if (!targetId) return alert("Wife abhi room mein online nahi hain. Pehle Today News alert bhej dein!");
         localStream = await navigator.mediaDevices.getUserMedia({ video: withVideo, audio: true });
         document.getElementById("videoBox").style.display = "flex";
+        document.getElementById("callStatus").innerText = "Ringing Wife's Phone... 🔔";
         document.getElementById("localVideo").srcObject = localStream;
-        currentCall = peer.call(targetId, localStream, { metadata: { video: withVideo } });
-        currentCall.on("stream", (rs) => document.getElementById("remoteVideo").srcObject = rs);
-        currentCall.on("close", endCall);
+        await setDoc(doc(db, "live_calls", ROOM), { callerId: myId, callerPeerId: myPeerId, video: withVideo, status: "ringing", time: Date.now() });
         fetch("/notify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ senderToken: myToken, room: ROOM }) });
-      } catch (err) { alert("Call failed: " + err.message); }
+      } catch (err) { alert("Mic/Camera permission allow karein."); }
     };
 
-    window.endCall = () => {
+    window.acceptCall = async () => {
+      document.getElementById("incomingModal").style.display = "none";
+      if (!activeCallData) return;
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ video: activeCallData.video, audio: true });
+        document.getElementById("videoBox").style.display = "flex";
+        document.getElementById("callStatus").innerText = "Connected ✅";
+        document.getElementById("localVideo").srcObject = localStream;
+        currentCall = peer.call(activeCallData.callerPeerId, localStream);
+        currentCall.on("stream", (rs) => document.getElementById("remoteVideo").srcObject = rs);
+        currentCall.on("close", cleanupMedia);
+      } catch (err) { alert("Mic/Camera permission allow karein."); }
+    };
+
+    window.rejectCall = async () => { document.getElementById("incomingModal").style.display = "none"; await setDoc(doc(db, "live_calls", ROOM), { status: "ended" }); };
+    function cleanupMedia() {
       if (currentCall) { currentCall.close(); currentCall = null; }
       if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
-      document.getElementById("videoBox").style.display = "none";
-      document.getElementById("localVideo").srcObject = null;
-      document.getElementById("remoteVideo").srcObject = null;
-    };
+      document.getElementById("videoBox").style.display = "none"; document.getElementById("localVideo").srcObject = null; document.getElementById("remoteVideo").srcObject = null;
+    }
+    window.endCall = async () => { cleanupMedia(); await setDoc(doc(db, "live_calls", ROOM), { status: "ended" }); };
   </script>
 </body>
 </html>
