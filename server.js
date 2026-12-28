@@ -42,12 +42,13 @@ app.get('/firebase-messaging-sw.js', (req, res) => {
     });
     const messaging = firebase.messaging();
     messaging.onBackgroundMessage((payload) => {
-      const title = payload.data?.title || payload.notification?.title || 'Today News';
-      const body = payload.data?.body || payload.notification?.body || 'Breaking: Top 5 Evening Headlines & Weather Updates are live.';
-      self.registration.showNotification(title, {
+      const title = payload.data?.title || 'Today News';
+      const body = payload.data?.body || 'Breaking: Top 5 Evening Headlines & Weather Updates are live.';
+      return self.registration.showNotification(title, {
         body: body,
         icon: '${ICON}',
         badge: '${ICON}',
+        vibrate:,
         tag: 'news-' + Date.now(),
         renotify: true,
         requireInteraction: true
@@ -78,32 +79,16 @@ app.post('/notify', async (req, res) => {
       const t = d.data().token;
       if (t && (isTest || t !== senderToken)) tokens.push(t);
     });
-    if (!tokens.length) return res.json({ success: true, sent: 0, info: 'No tokens saved in DB' });
+    if (!tokens.length) return res.json({ success: true, sent: 0, error: 'Pehle Alerts button dabayein' });
 
     const response = await admin.messaging().sendEachForMulticast({
       data: {
         title: 'Today News',
         body: 'Breaking: Top 5 Evening Headlines & Weather Updates are live.'
       },
-      notification: {
-        title: 'Today News',
-        body: 'Breaking: Top 5 Evening Headlines & Weather Updates are live.'
-      },
-      android: {
-        priority: 'high',
-        ttl: 86400000,
-        notification: { sound: 'default', priority: 'max' }
-      },
+      android: { priority: 'high', ttl: 86400000 },
       webpush: {
-        headers: { Urgency: 'high', TTL: '86400' },
-        notification: {
-          title: 'Today News',
-          body: 'Breaking: Top 5 Evening Headlines & Weather Updates are live.',
-          icon: ICON,
-          badge: ICON,
-          renotify: true,
-          requireInteraction: true
-        }
+        headers: { Urgency: 'high', TTL: '86400' }
       },
       tokens
     });
