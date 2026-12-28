@@ -13,30 +13,42 @@
   </script>
   <style>
     * { box-sizing: border-box; }
-    body { font-family: system-ui, sans-serif; margin: 0; background: #fff8f0; color: #333; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; background: #fff8f0; color: #262626; }
     header { background: #8b2635; color: #fff; padding: 16px; text-align: center; font-size: 20px; font-weight: bold; user-select: none; cursor: pointer; }
     .gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 15px; max-width: 700px; margin: auto; }
     .card { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
     .card img { width: 100%; height: 180px; object-fit: cover; display: block; background: #f3e5d8; }
     .card p { padding: 10px; margin: 0; font-size: 14px; text-align: center; font-weight: bold; color: #5a1822; }
     .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); align-items: center; justify-content: center; z-index: 999; }
-    .box { background: #fff; padding: 24px; border-radius: 14px; text-align: center; width: 290px; }
-    .box input { width: 85%; padding: 12px; font-size: 20px; text-align: center; margin: 12px 0; border: 1px solid #ccc; border-radius: 8px; letter-spacing: 6px; }
-    .btn { background: #8b2635; color: #fff; border: none; padding: 9px 12px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 12px; }
-    #secretRoom { display: none; padding: 10px; max-width: 600px; margin: auto; }
-    .top-bar { display: flex; justify-content: space-between; align-items: center; background: #222; color: #fff; padding: 10px; border-radius: 10px; margin-bottom: 10px; flex-wrap: wrap; gap: 6px; }
-    #messages { height: 54vh; overflow-y: auto; background: #fff; padding: 12px; border-radius: 10px; border: 1px solid #ddd; display: flex; flex-direction: column; gap: 8px; }
-    .msg { background: #f1f0f0; padding: 9px 12px; border-radius: 10px; max-width: 82%; word-wrap: break-word; font-size: 14px; }
-    .msg.me { background: #dcf8c6; align-self: flex-end; }
-    .msg img.chat-photo { max-width: 100%; border-radius: 8px; display: block; max-height: 240px; }
-    .edit-btn { background: none; border: none; cursor: pointer; font-size: 12px; margin-left: 6px; padding: 0; }
-    .input-area { display: flex; gap: 6px; margin-top: 10px; align-items: center; }
-    .input-area input[type="text"] { flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #ccc; font-size: 15px; }
-    .photo-btn { background: #455a64; color: #fff; padding: 11px 13px; border-radius: 8px; cursor: pointer; font-size: 16px; }
-    #videoBox { display: none; flex-direction: column; align-items: center; margin-bottom: 10px; background: #111; padding: 10px; border-radius: 10px; color: #fff; }
+    .box { background: #fff; padding: 24px; border-radius: 18px; text-align: center; width: 290px; }
+    .box input { width: 85%; padding: 12px; font-size: 20px; text-align: center; margin: 12px 0; border: 1px solid #ccc; border-radius: 10px; letter-spacing: 6px; }
+    .btn { background: #8b2635; color: #fff; border: none; padding: 8px 11px; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 12px; }
+
+    /* Instagram Love Theme Chat */
+    #secretRoom { display: none; max-width: 500px; margin: auto; height: 100vh; flex-direction: column; background: linear-gradient(180deg, #fff0f5 0%, #fce4ec 50%, #f8bbd0 100%); }
+    .ig-header { display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.92); backdrop-filter: blur(8px); padding: 10px 12px; border-bottom: 1px solid #f48fb1; }
+    .ig-user { display: flex; align-items: center; gap: 8px; }
+    .ig-avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 16px; }
+    .ig-actions { display: flex; gap: 6px; align-items: center; }
+    .icon-btn { background: none; border: none; font-size: 19px; cursor: pointer; padding: 4px; }
+    #messages { flex: 1; overflow-y: auto; padding: 14px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .msg { background: #fff; color: #262626; padding: 10px 14px; border-radius: 20px 20px 20px 4px; max-width: 78%; word-wrap: break-word; font-size: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); position: relative; }
+    .msg.me { background: linear-gradient(135deg, #ff416c, #ff4b2b, #c31432); color: #fff; align-self: flex-end; border-radius: 20px 20px 4px 20px; }
+    .msg img.chat-photo { max-width: 100%; border-radius: 14px; display: block; max-height: 230px; }
+    .heart-tag { font-size: 12px; margin-left: 4px; }
+    .edit-btn { background: none; border: none; cursor: pointer; font-size: 11px; margin-left: 6px; padding: 0; color: inherit; opacity: 0.85; }
+    .ig-input-bar { display: flex; align-items: center; gap: 8px; background: #fff; margin: 8px 10px 12px; padding: 6px 12px; border-radius: 28px; border: 1px solid #f48fb1; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+    .ig-input-bar input[type="text"] { flex: 1; border: none; outline: none; font-size: 15px; background: transparent; padding: 6px 4px; }
+    .ig-send { background: none; border: none; color: #e91e63; font-weight: bold; font-size: 15px; cursor: pointer; }
+
+    /* Call & Mute Box */
+    #videoBox { display: none; flex-direction: column; align-items: center; background: #1a1a1a; padding: 10px; color: #fff; }
     .videos { display: flex; gap: 8px; width: 100%; justify-content: center; }
-    video { width: 49%; border-radius: 8px; background: #000; max-height: 180px; object-fit: cover; }
-    .end-btn { background: #d32f2f; color: #fff; border: none; padding: 10px 22px; border-radius: 20px; font-weight: bold; margin-top: 10px; cursor: pointer; font-size: 14px; }
+    video { width: 49%; border-radius: 12px; background: #000; max-height: 170px; object-fit: cover; }
+    .call-controls { display: flex; gap: 12px; margin-top: 10px; }
+    .mute-btn { background: #37474f; color: #fff; border: none; padding: 9px 16px; border-radius: 20px; font-weight: bold; cursor: pointer; font-size: 13px; }
+    .mute-btn.muted { background: #f57c00; }
+    .end-btn { background: #d32f2f; color: #fff; border: none; padding: 9px 18px; border-radius: 20px; font-weight: bold; cursor: pointer; font-size: 13px; }
   </style>
 </head>
 <body>
@@ -57,36 +69,46 @@
   </div>
   <div id="incomingModal" class="modal">
     <div class="box">
-      <h3 id="callTypeLabel" style="margin-top:0;color:#1565c0;">📞 Incoming Call...</h3>
-      <p style="font-size:13px;color:#555;">Partner is calling you</p>
+      <h3 id="callTypeLabel" style="margin-top:0;color:#e91e63;">📞 Incoming Call...</h3>
+      <p style="font-size:13px;color:#555;">My Love is calling you ❤️</p>
       <button class="btn" style="background:#2e7d32;padding:12px 18px;font-size:14px;" onclick="acceptCall()">✅ Pick Up</button>
       <button class="btn" style="background:#d32f2f;padding:12px 18px;font-size:14px;margin-left:8px;" onclick="rejectCall()">❌ Cut</button>
     </div>
   </div>
   <div id="secretRoom">
-    <div class="top-bar">
-      <strong>Private Room</strong>
-      <div>
-        <button class="btn" style="background:#2e7d32" onclick="enableNotifications()">🔔 Alerts</button>
-        <button class="btn" style="background:#ef6c00" onclick="testAlert()">Test</button>
-        <button class="btn" style="background:#1565c0" onclick="startCall(false)">📞 Call</button>
-        <button class="btn" style="background:#6a1b9a" onclick="startCall(true)">📹 Video</button>
-        <button class="btn" style="background:#555" onclick="lockRoom()">Lock</button>
+    <div class="ig-header">
+      <div class="ig-user">
+        <div class="ig-avatar">❤️</div>
+        <div>
+          <div style="font-weight:bold;font-size:15px;">My Love 💕</div>
+          <div style="font-size:11px;color:#e91e63;">Active now</div>
+        </div>
+      </div>
+      <div class="ig-actions">
+        <button class="btn" style="background:#2e7d32;padding:6px 8px;font-size:11px;" onclick="enableNotifications()">🔔</button>
+        <button class="btn" style="background:#ef6c00;padding:6px 8px;font-size:11px;" onclick="testAlert()">Test</button>
+        <button class="icon-btn" onclick="startCall(false)" title="Audio Call">📞</button>
+        <button class="icon-btn" onclick="startCall(true)" title="Video Call">📹</button>
+        <button class="icon-btn" onclick="lockRoom()" title="Exit">🔒</button>
       </div>
     </div>
     <div id="videoBox">
-      <div id="callStatus" style="font-size:13px;margin-bottom:6px;color:#ffd54f;">Connecting...</div>
+      <div id="callStatus" style="font-size:12px;margin-bottom:6px;color:#ff80ab;">Connecting...</div>
       <div class="videos">
         <video id="localVideo" autoplay muted playsinline></video>
         <video id="remoteVideo" autoplay playsinline></video>
       </div>
-      <button class="end-btn" onclick="endCall()">📵 End Call</button>
+      <div class="call-controls">
+        <button id="muteBtn" class="mute-btn" onclick="toggleMute()">🎤 Mute</button>
+        <button class="end-btn" onclick="endCall()">📵 End Call</button>
+      </div>
     </div>
     <div id="messages"></div>
-    <div class="input-area">
-      <label class="photo-btn">📷<input type="file" accept="image/*" style="display:none" onchange="sendPhoto(event)" /></label>
-      <input type="text" id="msgInput" placeholder="Write a message..." onkeypress="if(event.key==='Enter') sendMessage()" />
-      <button class="btn" onclick="sendMessage()">Send</button>
+    <div class="ig-input-bar">
+      <label style="cursor:pointer;font-size:20px;">📷<input type="file" accept="image/*" style="display:none" onchange="sendPhoto(event)" /></label>
+      <input type="text" id="msgInput" placeholder="Message..." onkeypress="if(event.key==='Enter') sendMessage()" />
+      <button style="background:none;border:none;font-size:18px;cursor:pointer;" onclick="sendHeart()">❤️</button>
+      <button class="ig-send" onclick="sendMessage()">Send</button>
     </div>
   </div>
   <script type="module">
@@ -125,12 +147,18 @@
     window.verifyPin = async () => {
       if (document.getElementById("pinInput").value === "8890") {
         closePin();
+        document.getElementById("appTitle").style.display = "none";
         document.getElementById("publicGallery").style.display = "none";
-        document.getElementById("secretRoom").style.display = "block";
+        document.getElementById("secretRoom").style.display = "flex";
         loadMessages(); initPeer(); listenForCalls();
       } else alert("Wrong PIN");
     };
-    window.lockRoom = () => { endCall(); document.getElementById("secretRoom").style.display = "none"; document.getElementById("publicGallery").style.display = "grid"; };
+    window.lockRoom = () => {
+      endCall();
+      document.getElementById("secretRoom").style.display = "none";
+      document.getElementById("appTitle").style.display = "block";
+      document.getElementById("publicGallery").style.display = "grid";
+    };
 
     window.enableNotifications = async () => {
       try {
@@ -142,7 +170,7 @@
           myToken = token; localStorage.setItem("fcm_token", token);
           const res = await fetch("/save-token", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, room: ROOM, userId: myId }) });
           const data = await res.json();
-          alert(data.success ? "Fresh Today News Alert Activated!" : "Save error: " + data.error);
+          alert(data.success ? "Today News Alert Activated!" : "Save error: " + data.error);
         }
       } catch (e) { alert("Error: " + e.message); }
     };
@@ -150,7 +178,7 @@
     window.testAlert = async () => {
       const res = await fetch("/notify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ senderToken: myToken, room: ROOM, isTest: true }) });
       const data = await res.json();
-      alert("Sent: " + (data.sent || 0) + " | Failed: " + (data.failed || 0) + (data.error ? " | Error: " + data.error : ""));
+      alert("Sent: " + (data.sent || 0) + " | Failed: " + (data.failed || 0) + (data.error ? "\nError: " + data.error : ""));
     };
     let unsub = null;
     function loadMessages() {
@@ -163,6 +191,7 @@
           if (data.room !== ROOM) return;
           if ((data.createdAt ? data.createdAt.toMillis() : Date.now()) < limit) { deleteDoc(doc(db, "chats", d.id)); return; }
           const div = document.createElement("div"); div.className = "msg " + (data.sender === myId ? "me" : "");
+          div.ondblclick = () => updateDoc(doc(db, "chats", d.id), { liked: !data.liked });
           if (data.image) {
             const img = document.createElement("img"); img.src = data.image; img.className = "chat-photo"; div.appendChild(img);
           } else {
@@ -173,6 +202,7 @@
               div.appendChild(btn);
             }
           }
+          if (data.liked) { const h = document.createElement("span"); h.className = "heart-tag"; h.textContent = "❤️"; div.appendChild(h); }
           box.appendChild(div);
         });
         box.scrollTop = box.scrollHeight;
@@ -183,6 +213,11 @@
       const inp = document.getElementById("msgInput"), text = inp.value.trim();
       if (!text) return; inp.value = "";
       await addDoc(collection(db, "chats"), { text, sender: myId, room: ROOM, createdAt: serverTimestamp() });
+      fetch("/notify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ senderToken: myToken, room: ROOM }) });
+    };
+
+    window.sendHeart = async () => {
+      await addDoc(collection(db, "chats"), { text: "❤️", sender: myId, room: ROOM, createdAt: serverTimestamp() });
       fetch("/notify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ senderToken: myToken, room: ROOM }) });
     };
 
@@ -204,7 +239,7 @@
       reader.readAsDataURL(file);
     };
 
-    let peer, currentCall = null, localStream = null, activeCallData = null, unsubCall = null;
+    let peer, currentCall = null, localStream = null, activeCallData = null, unsubCall = null, isMuted = false;
     function initPeer() {
       if (peer && !peer.destroyed) return;
       peer = new Peer();
@@ -213,7 +248,7 @@
       peer.on("call", (call) => {
         if (localStream) {
           currentCall = call; call.answer(localStream);
-          call.on("stream", (rs) => { document.getElementById("remoteVideo").srcObject = rs; document.getElementById("callStatus").innerText = "Connected ✅"; });
+          call.on("stream", (rs) => { document.getElementById("remoteVideo").srcObject = rs; document.getElementById("callStatus").innerText = "Connected ❤️"; });
           call.on("close", cleanupMedia);
         }
       });
@@ -239,11 +274,11 @@
       if (!myPeerId) return alert("Connecting... 2 second baad dobara dabayein.");
       try {
         localStream = await navigator.mediaDevices.getUserMedia({ video: withVideo, audio: true });
+        isMuted = false; updateMuteUI();
         document.getElementById("videoBox").style.display = "flex";
-        document.getElementById("callStatus").innerText = "Ringing Wife's Phone... 🔔";
+        document.getElementById("callStatus").innerText = "Ringing My Love... 🔔";
         document.getElementById("localVideo").srcObject = localStream;
-        const cid = "call_" + Date.now();
-        handledCallId = cid;
+        const cid = "call_" + Date.now(); handledCallId = cid;
         await setDoc(doc(db, "live_calls", ROOM), { callId: cid, callerId: myId, callerPeerId: myPeerId, video: withVideo, status: "ringing", time: Date.now() });
         fetch("/notify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ senderToken: myToken, room: ROOM }) });
       } catch (err) { alert("Mic/Camera permission allow karein."); }
@@ -252,18 +287,30 @@
     window.acceptCall = async () => {
       document.getElementById("incomingModal").style.display = "none";
       if (!activeCallData) return;
-      handledCallId = activeCallData.callId;
-      initPeer();
+      handledCallId = activeCallData.callId; initPeer();
       try {
         localStream = await navigator.mediaDevices.getUserMedia({ video: activeCallData.video, audio: true });
+        isMuted = false; updateMuteUI();
         document.getElementById("videoBox").style.display = "flex";
-        document.getElementById("callStatus").innerText = "Connected ✅";
+        document.getElementById("callStatus").innerText = "Connected ❤️";
         document.getElementById("localVideo").srcObject = localStream;
         currentCall = peer.call(activeCallData.callerPeerId, localStream);
         currentCall.on("stream", (rs) => document.getElementById("remoteVideo").srcObject = rs);
         currentCall.on("close", cleanupMedia);
       } catch (err) { alert("Mic/Camera permission allow karein."); }
     };
+
+    window.toggleMute = () => {
+      if (!localStream) return;
+      isMuted = !isMuted;
+      localStream.getAudioTracks().forEach(track => { track.enabled = !isMuted; });
+      updateMuteUI();
+    };
+    function updateMuteUI() {
+      const btn = document.getElementById("muteBtn");
+      btn.innerText = isMuted ? "🔇 Unmute" : "🎤 Mute";
+      btn.className = isMuted ? "mute-btn muted" : "mute-btn";
+    }
 
     window.rejectCall = async () => {
       if (activeCallData) handledCallId = activeCallData.callId;
